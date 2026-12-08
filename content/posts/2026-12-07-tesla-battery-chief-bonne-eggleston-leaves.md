@@ -7,7 +7,7 @@ tags:
   - Batteries
   - EVs
   - Tesla
-  - 4680
+  - "4680"
 category: Energy
 sources:
   - title: "Tesla battery chief leaves EV maker, Bloomberg News reports (Reuters via Investing.com)"
