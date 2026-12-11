@@ -6,8 +6,10 @@ const nextConfig: NextConfig = {
   // Vercel's builder runs static generation with 1 worker, which sends every
   // page's result back in one IPC message; past ~1,500 pages that message
   // exceeds V8's max string length (RangeError: Invalid string length).
-  // Four workers split the pages into four smaller batches.
-  experimental: { cpus: 4 },
+  // Each page's result also grows with the post count, so the batches must
+  // shrink as posts are added: four workers overflowed again at ~555 posts
+  // (~2,150 pages). Eight workers split the pages into eight smaller batches.
+  experimental: { cpus: 8 },
   partialPrefetching: true,
   outputFileTracingIncludes: {
     "/*": ["./assets/fonts/**/*", "./public/logo.png"],
