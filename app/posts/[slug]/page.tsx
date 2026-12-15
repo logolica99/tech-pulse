@@ -7,7 +7,7 @@ import { JsonLd } from "@/components/json-ld";
 import { Sheet } from "@/components/sheet";
 import { SourceList } from "@/components/source-list";
 import { categoryPath } from "@/lib/categories";
-import { getAllPosts, getPost } from "@/lib/posts";
+import { getPost, getPostSlugs, getRecentPostCards } from "@/lib/posts";
 import { absoluteUrl, siteConfig } from "@/site.config";
 
 type PostPageProps = {
@@ -15,8 +15,8 @@ type PostPageProps = {
 };
 
 export async function generateStaticParams() {
-  const posts = await getAllPosts();
-  return posts.map((post) => ({ slug: post.slug }));
+  const slugs = await getPostSlugs();
+  return slugs.map((slug) => ({ slug }));
 }
 
 export async function generateMetadata({ params }: PostPageProps): Promise<Metadata> {
@@ -67,7 +67,8 @@ function PostFallback() {
 
 async function PostBody({ params }: PostPageProps) {
   const { slug } = await params;
-  const [post, posts] = await Promise.all([getPost(slug), getAllPosts()]);
+  // The newest four always include three posts other than this one.
+  const [post, posts] = await Promise.all([getPost(slug), getRecentPostCards(4)]);
   if (!post) notFound();
 
   const related = posts.filter((item) => item.slug !== post.slug).slice(0, 3);

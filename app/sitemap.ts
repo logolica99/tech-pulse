@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-import { getAllPosts, getAllTags } from "@/lib/posts";
+import { getAllPostCards, getAllTags } from "@/lib/posts";
 import { absoluteUrl } from "@/site.config";
 
 function lastModified(isoDate: string): string {
@@ -8,7 +8,7 @@ function lastModified(isoDate: string): string {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const posts = await getAllPosts();
+  const posts = await getAllPostCards();
   const tags = await getAllTags();
   const latest = posts[0]?.date;
 

@@ -4,7 +4,7 @@ import { JsonLd } from "@/components/json-ld";
 import { PostList } from "@/components/post-list";
 import { Sheet } from "@/components/sheet";
 import { isGta6Post } from "@/lib/gta6";
-import { getAllPosts, toCard } from "@/lib/posts";
+import { getAllPostCards } from "@/lib/posts";
 import { absoluteUrl, siteConfig } from "@/site.config";
 
 const title = `${siteConfig.name} — AI, energy, robotics, and space`;
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const posts = (await getAllPosts()).filter((post) => !isGta6Post(post)).map(toCard);
+  const posts = (await getAllPostCards()).filter((post) => !isGta6Post(post));
 
   return (
     <Sheet className="py-8">
