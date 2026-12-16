@@ -2,15 +2,15 @@ import { ImageResponse } from "next/og";
 
 import { OgCard, ogSize } from "@/components/og-card";
 import { logoDataUrl, ogFonts } from "@/lib/og-fonts";
-import { getAllPosts, getPost } from "@/lib/posts";
+import { getPost, getPostSlugs } from "@/lib/posts";
 
 export const size = ogSize;
 export const contentType = "image/png";
 export const alt = "Blogs article";
 
 export async function generateStaticParams() {
-  const posts = await getAllPosts();
-  return posts.map((post) => ({ slug: post.slug }));
+  const slugs = await getPostSlugs();
+  return slugs.map((slug) => ({ slug }));
 }
 
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {

@@ -1,14 +1,11 @@
 import Link from "next/link";
 
 import { Sheet } from "@/components/sheet";
-import { getAllPosts } from "@/lib/posts";
+import { getArchiveYears } from "@/lib/posts";
 import { siteConfig } from "@/site.config";
 
 export async function Footer() {
-  const posts = await getAllPosts();
-  const latest = posts[0]?.date.slice(0, 4) ?? "2026";
-  const earliest = posts[posts.length - 1]?.date.slice(0, 4) ?? latest;
-  const years = latest === earliest ? latest : `${earliest}–${latest}`;
+  const years = await getArchiveYears();
 
   return (
     <footer className="mt-16 border-t border-line">

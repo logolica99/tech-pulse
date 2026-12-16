@@ -10,6 +10,12 @@ import { formatDate, tagSlug } from "@/lib/format";
 import { renderMarkdown } from "@/lib/markdown";
 import type { Post, PostCardData, PostImage, PostSource, PostTag, TagSummary } from "@/lib/types";
 
+/**
+ * A validated post with its Markdown body still unrendered. The body is only
+ * turned into HTML by getPost(), for the one page that shows it.
+ */
+type ParsedPost = Omit<Post, "html"> & { body: string };
+
 const POSTS_DIR = path.join(process.cwd(), "content", "posts");
 const PUBLIC_DIR = path.join(process.cwd(), "public");
 const IMAGE_PATH = /^\/images\/posts\/[a-z0-9]+(?:-[a-z0-9]+)*\.(jpg|jpeg|png|webp)$/;
@@ -192,7 +198,7 @@ async function parseImage(data: Record<string, unknown>, problems: string[]): Pr
   return { src, alt, credit };
 }
 
-async function parsePostFile(filename: string, raw: string): Promise<{ post: Post; draft: boolean }> {
+async function parsePostFile(filename: string, raw: string): Promise<{ post: ParsedPost; draft: boolean }> {
   const file = `content/posts/${filename}`;
   const problems: string[] = [];
   const match = FILE_NAME.exec(filename);
@@ -272,7 +278,6 @@ async function parsePostFile(filename: string, raw: string): Promise<{ post: Pos
     fail(file, problems.length > 0 ? problems : ["frontmatter could not be read"]);
   }
 
-  const html = await renderMarkdown(body);
   const slug = filename.replace(/\.(md|mdx)$/, "");
 
   return {
@@ -287,14 +292,14 @@ async function parsePostFile(filename: string, raw: string): Promise<{ post: Pos
       category: category as Category,
       tags,
       readingMinutes: readingMinutes(body),
-      html,
+      body,
       sources,
       image,
     },
   };
 }
 
-async function readPublishedPosts(): Promise<Post[]> {
+async function readPublishedPosts(): Promise<ParsedPost[]> {
   let entries;
   try {
     entries = await fs.readdir(POSTS_DIR, { withFileTypes: true });
@@ -310,7 +315,7 @@ async function readPublishedPosts(): Promise<Post[]> {
     );
   }
 
-  const posts: Post[] = [];
+  const posts: ParsedPost[] = [];
   for (const entry of files) {
     const raw = await fs.readFile(path.join(POSTS_DIR, entry.name), "utf8");
     const { post, draft } = await parsePostFile(entry.name, raw);
@@ -338,13 +343,23 @@ async function readPublishedPosts(): Promise<Post[]> {
   return posts;
 }
 
-export async function getAllPosts(): Promise<Post[]> {
-  "use cache";
-  cacheLife("max");
-  return readPublishedPosts();
+// Every "use cache" result below is serialized into the resume data cache of
+// each page that awaits it, and the build sends that cache back from the
+// static generation workers for every page. Keep these results small and
+// specific to the page: never return the whole post list with bodies, or
+// every one of the ~2,400 prerendered pages carries every post's full text
+// (this is what ran Vercel builds out of memory / past V8's string limit).
+// The full parsed list lives in a plain per-process memo instead.
+let parsedPosts: Promise<ParsedPost[]> | undefined;
+
+function loadPosts(): Promise<ParsedPost[]> {
+  // In dev, re-read so new or edited posts show up without a restart.
+  if (process.env.NODE_ENV !== "production") return readPublishedPosts();
+  parsedPosts ??= readPublishedPosts();
+  return parsedPosts;
 }
 
-export function toCard(post: Post): PostCardData {
+export function toCard(post: PostCardData): PostCardData {
   return {
     slug: post.slug,
     title: post.title,
@@ -358,13 +373,50 @@ export function toCard(post: Post): PostCardData {
   };
 }
 
+/** Card data (no bodies) for every published post, newest first. */
+export async function getAllPostCards(): Promise<PostCardData[]> {
+  "use cache";
+  cacheLife("max");
+  return (await loadPosts()).map(toCard);
+}
+
+/** Card data for the newest `limit` published posts. */
+export async function getRecentPostCards(limit: number): Promise<PostCardData[]> {
+  "use cache";
+  cacheLife("max");
+  return (await loadPosts()).slice(0, limit).map(toCard);
+}
+
+export async function getPostSlugs(): Promise<string[]> {
+  "use cache";
+  cacheLife("max");
+  return (await loadPosts()).map((post) => post.slug);
+}
+
+/** "2026" or "2025–2026": the years the archive spans, for the footer. */
+export async function getArchiveYears(): Promise<string> {
+  "use cache";
+  cacheLife("max");
+  const posts = await loadPosts();
+  const latest = posts[0]?.date.slice(0, 4) ?? "2026";
+  const earliest = posts[posts.length - 1]?.date.slice(0, 4) ?? latest;
+  return latest === earliest ? latest : `${earliest}–${latest}`;
+}
+
 export async function getPost(slug: string): Promise<Post | null> {
-  const posts = await getAllPosts();
-  return posts.find((post) => post.slug === slug) ?? null;
+  "use cache";
+  cacheLife("max");
+  const post = (await loadPosts()).find((item) => item.slug === slug);
+  if (!post) return null;
+
+  const { body, ...rest } = post;
+  return { ...rest, html: await renderMarkdown(body) };
 }
 
 export async function getAllTags(): Promise<TagSummary[]> {
-  const posts = await getAllPosts();
+  "use cache";
+  cacheLife("max");
+  const posts = await loadPosts();
   const map = new Map<string, TagSummary>();
 
   for (const post of posts) {
@@ -399,8 +451,12 @@ export async function getAllTags(): Promise<TagSummary[]> {
   return [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
-export async function getPostsByTag(slug: string): Promise<{ tag: TagSummary; posts: Post[] } | null> {
-  const posts = await getAllPosts();
+export async function getPostsByTag(
+  slug: string,
+): Promise<{ tag: TagSummary; posts: PostCardData[] } | null> {
+  "use cache";
+  cacheLife("max");
+  const posts = await loadPosts();
   const category = categoryFromSlug(slug);
   const matched = posts.filter(
     (post) =>
@@ -427,6 +483,6 @@ export async function getPostsByTag(slug: string): Promise<{ tag: TagSummary; po
       count: matched.length,
       latestDate: matched[0]?.date ?? name,
     },
-    posts: matched,
+    posts: matched.map(toCard),
   };
 }

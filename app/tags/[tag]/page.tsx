@@ -4,7 +4,7 @@ import { Suspense } from "react";
 
 import { PostList } from "@/components/post-list";
 import { Sheet } from "@/components/sheet";
-import { getAllTags, getPostsByTag, toCard } from "@/lib/posts";
+import { getAllTags, getPostsByTag } from "@/lib/posts";
 import { siteConfig } from "@/site.config";
 
 type TagPageProps = {
@@ -66,7 +66,7 @@ async function TagBody({ params }: TagPageProps) {
       <h1 className="text-xl">{result.tag.name}</h1>
       <p className="mt-2 text-sm text-muted">{countLabel}</p>
       <div className="mt-8">
-        <PostList posts={result.posts.map(toCard)} />
+        <PostList posts={result.posts} />
       </div>
     </Sheet>
   );
