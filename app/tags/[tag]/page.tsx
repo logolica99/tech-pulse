@@ -7,6 +7,8 @@ import { Sheet } from "@/components/sheet";
 import { getAllTags, getPostsByTag } from "@/lib/posts";
 import { siteConfig } from "@/site.config";
 
+export const ensureStatic = "navigation";
+
 type TagPageProps = {
   params: Promise<{ tag: string }>;
 };

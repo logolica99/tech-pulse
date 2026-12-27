@@ -5,15 +5,14 @@
  * KV_REST_API_TOKEN) or Upstash's own (UPSTASH_REDIS_REST_URL / _TOKEN).
  * Without them every function here is a safe no-op.
  *
+ * Request-time visit counting was removed so public pages can be served
+ * statically. This module now only reads whatever counters are already stored.
+ *
  * Keys (days are in America/Los_Angeles):
  *   v:total, v:<day>          hash  kind -> count  (human, ai, search, bot)
  *   n:<kind>:total, n:<kind>:<day>  hash  bot name -> count
  *   p:<kind>                  zset  path -> count
  */
-
-import type { Visitor } from "./classify";
-
-const DAY_TTL_SECONDS = 60 * 60 * 24 * 400;
 
 function redisEnv(): { url: string; token: string } | null {
   const url = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL;
@@ -49,25 +48,6 @@ export function dayKey(date = new Date()): string {
     month: "2-digit",
     day: "2-digit",
   }).format(date);
-}
-
-export async function recordVisit(visitor: Visitor, path: string): Promise<void> {
-  if (!redisEnv()) return;
-  const day = dayKey();
-  const cmds: Command[] = [
-    ["HINCRBY", "v:total", visitor.kind, 1],
-    ["HINCRBY", `v:${day}`, visitor.kind, 1],
-    ["EXPIRE", `v:${day}`, DAY_TTL_SECONDS],
-    ["ZINCRBY", `p:${visitor.kind}`, 1, path],
-  ];
-  if (visitor.name) {
-    cmds.push(
-      ["HINCRBY", `n:${visitor.kind}:total`, visitor.name, 1],
-      ["HINCRBY", `n:${visitor.kind}:${day}`, visitor.name, 1],
-      ["EXPIRE", `n:${visitor.kind}:${day}`, DAY_TTL_SECONDS],
-    );
-  }
-  await pipeline(cmds);
 }
 
 export type Counts = Record<"human" | "ai" | "search" | "bot", number>;

@@ -1,0 +1,6 @@
+User-Agent: *
+Allow: /
+Disallow: /stats
+
+Host: blogs.jubaerjami.com
+Sitemap: https://blogs.jubaerjami.com/sitemap.xml

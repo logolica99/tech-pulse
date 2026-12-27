@@ -387,6 +387,14 @@ export async function getRecentPostCards(limit: number): Promise<PostCardData[]>
   return (await loadPosts()).slice(0, limit).map(toCard);
 }
 
+/** Card data for one post, without rendering Markdown. */
+export async function getPostCard(slug: string): Promise<PostCardData | null> {
+  "use cache";
+  cacheLife("max");
+  const post = (await loadPosts()).find((item) => item.slug === slug);
+  return post ? toCard(post) : null;
+}
+
 export async function getPostSlugs(): Promise<string[]> {
   "use cache";
   cacheLife("max");
