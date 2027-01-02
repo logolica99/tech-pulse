@@ -7,6 +7,8 @@ import { isGta6Post } from "@/lib/gta6";
 import { getAllPostCards } from "@/lib/posts";
 import { absoluteUrl, siteConfig } from "@/site.config";
 
+export const ensureStatic = "navigation";
+
 const title = `${siteConfig.name} — AI, energy, robotics, and space`;
 
 export const metadata: Metadata = {

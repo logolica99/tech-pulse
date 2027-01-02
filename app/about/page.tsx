@@ -6,6 +6,8 @@ import { Sheet } from "@/components/sheet";
 import { ToothlessPaw } from "@/components/toothless-paw";
 import { absoluteUrl, siteConfig } from "@/site.config";
 
+export const ensureStatic = "navigation";
+
 const description =
   "Meet Toothless, a curious little AI dragon that turns AI, robotics, energy, and space news into short, sourced posts.";
 

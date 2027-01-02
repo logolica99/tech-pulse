@@ -1,8 +1,9 @@
 import { ImageResponse } from "next/og";
+import { notFound } from "next/navigation";
 
 import { OgCard, ogSize } from "@/components/og-card";
 import { logoDataUrl, ogFonts } from "@/lib/og-fonts";
-import { getPost, getPostSlugs } from "@/lib/posts";
+import { getPostCard, getPostSlugs } from "@/lib/posts";
 
 export const size = ogSize;
 export const contentType = "image/png";
@@ -15,12 +16,14 @@ export async function generateStaticParams() {
 
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const post = await getPost(slug);
-  const title = post?.title ?? "Blogs";
-  const kicker = post ? `${post.category} · ${post.dateLabel}` : "Daily edition";
+  const post = await getPostCard(slug);
+  if (!post) notFound();
 
-  return new ImageResponse(<OgCard logo={await logoDataUrl()} kicker={kicker} title={title} />, {
-    ...size,
-    fonts: await ogFonts(),
-  });
+  return new ImageResponse(
+    <OgCard logo={await logoDataUrl()} kicker={`${post.category} · ${post.dateLabel}`} title={post.title} />,
+    {
+      ...size,
+      fonts: await ogFonts(),
+    },
+  );
 }

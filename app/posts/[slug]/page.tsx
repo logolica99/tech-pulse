@@ -10,6 +10,8 @@ import { categoryPath } from "@/lib/categories";
 import { getPost, getPostSlugs, getRecentPostCards } from "@/lib/posts";
 import { absoluteUrl, siteConfig } from "@/site.config";
 
+export const ensureStatic = "navigation";
+
 type PostPageProps = {
   params: Promise<{ slug: string }>;
 };

@@ -3,6 +3,10 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
+  // Default HTML-limited bots (Bingbot, Twitterbot, Slackbot, …) skip the
+  // prerender cache and dynamically render every page. Metadata is already in
+  // the static HTML <head>, so serve those crawlers the same cached pages.
+  htmlLimitedBots: /$^/,
   // Static generation workers send each page's result, including its "use
   // cache" resume data, back to the main process. lib/posts.ts keeps those
   // cache entries small and page-specific (no full post list with bodies), so
